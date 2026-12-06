@@ -53,7 +53,7 @@
 #### filings_tbl
 
 - id
-- company_id
+- ticker_id
 - accession_number
 - filing_date
 - report_date

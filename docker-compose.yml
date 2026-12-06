@@ -57,6 +57,6 @@ services:
     restart: always
     ports:
       - ${PROXY_PORT}:80
-    # depends_on:
-    #   - quartr-filing-service
-    #   - client
+    depends_on:
+      - quartr-filing-service
+      # - client
