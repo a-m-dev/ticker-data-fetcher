@@ -1,7 +1,9 @@
 import { NextFunction, Request, Response } from "express";
 import { z } from "zod";
-import FilingRepository from "../repositories/FilingsRepository";
 import DataProcessingRepository from "../repositories/DataProcessingRepository";
+import CompanyFilingsService from "../services/CompanyFilingsService";
+import TickersService from "../services/TickersService";
+import DataProcessingService from "../services/DataProcessingService";
 
 const tickerSchema = z.object({
   ticker: z
@@ -22,6 +24,7 @@ export const GetFilingByTicker = async (
   res: Response,
   next: NextFunction,
 ) => {
+  // validate ticker
   const pathParams = tickerSchema.safeParse(req.params);
   if (!pathParams.success) {
     const errors = z.flattenError(pathParams.error);
@@ -31,6 +34,7 @@ export const GetFilingByTicker = async (
     });
   }
 
+  // validate params
   const paginationParams = paginationSchema.safeParse(req.query);
   if (!paginationParams.success) {
     const errors = z.flattenError(paginationParams.error);
@@ -43,11 +47,8 @@ export const GetFilingByTicker = async (
   const { ticker } = pathParams.data;
   const { limit, page } = paginationParams.data;
 
-  // TODO:
-  // move this into service layer!
-
   // 1. check if we have data -> return latest 10 records
-  const filingData = await FilingRepository.getFilingsBasedOnTicker(
+  const filingData = await CompanyFilingsService.getCompanyFilingsByTicker(
     ticker,
     limit,
     page,
@@ -59,26 +60,11 @@ export const GetFilingByTicker = async (
     });
   }
 
-  // 2. if not mark the company as processing in `data_processing_tbl`
-  // TODO:
-  // find ticker id first
+  // 2. if not, trigger data processing flow for company!
+  DataProcessingService.processCompanyFilingsData(ticker);
 
-  // TODO:
-  // should respect logical/domain boundaries
-  // better alternative: have a service level function that handles this
-  const storeCompanyAsProcessing =
-    await DataProcessingRepository.insertProcessingCompanyDataRecord(
-      ticker, // <-- this needs ticker id
-      "PROCESSING",
-    );
-
-  console.log({ storeCompanyAsProcessing });
-
-  // 3. publish message to rabbit
-
-  // 4. return processing data atm to the client
   return res.status(400).json({
     status: "PROCESSING",
-    message: `Processing filings for ticker ${ticker} atm!, you can request data in a sec again!`,
+    message: `Just Triggered the flow of processing company filings for ticker ${ticker}!, you can request data in a few secs again!`,
   });
 };

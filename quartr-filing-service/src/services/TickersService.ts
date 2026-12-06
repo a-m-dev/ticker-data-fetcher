@@ -2,8 +2,8 @@ import { fetchTickers } from "../clients/DataSecGovClient";
 import TickersRepository from "../repositories/TickersReponsitory";
 
 const TickerService = () => {
-  const CountStoredTickers = async (): Promise<number> => {
-    return await TickersRepository.getCurrentTickersCount();
+  const CountStoredTickers = async () => {
+    return TickersRepository.getCurrentTickersCount();
   };
 
   const SyncTickersList = async () => {
@@ -23,9 +23,14 @@ const TickerService = () => {
     }
   };
 
+  const getCompanyTickerData = async (ticker: string) => {
+    return TickersRepository.getCompanyTickerData(ticker);
+  };
+
   return {
     CountStoredTickers,
     SyncTickersList,
+    getCompanyTickerData,
   };
 };
 
