@@ -42,6 +42,8 @@ services:
       - PG_USER=${DB_USER}
       - PG_PASS=${DB_PASS}
       - PG_DB_NAME=${DB_NAME}
+      - SEC_GOV_URL=${SEC_GOV_URL}
+      - DATA_SEC_GOV_URL=${DATA_SEC_GOV_URL}
     depends_on:
       quartr-filing-database:
         condition: service_healthy

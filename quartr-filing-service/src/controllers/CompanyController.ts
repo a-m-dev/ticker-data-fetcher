@@ -43,6 +43,9 @@ export const GetFilingByTicker = async (
   const { ticker } = pathParams.data;
   const { limit, page } = paginationParams.data;
 
+  // TODO:
+  // move this into service layer!
+
   // 1. check if we have data -> return latest 10 records
   const filingData = await FilingRepository.getFilingsBasedOnTicker(
     ticker,

@@ -8,3 +8,8 @@ export const PG_PASS = process.env.PG_PASS;
 export const PG_PORT = process.env.PG_PORT
   ? parseInt(process.env.PG_PORT)
   : 5433;
+
+// Sec Gov urls
+export const SEC_GOV_URL = process.env.SEC_GOV_URL || "https://sec.gov";
+export const DATA_SEC_GOV_URL =
+  process.env.DATA_SEC_GOV_URL || "https://data.sec.gov";
