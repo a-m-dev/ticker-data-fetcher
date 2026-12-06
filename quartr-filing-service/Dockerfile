@@ -8,6 +8,10 @@ COPY ./ ./
 
 RUN pnpm i
 
-RUN pnpm build
+# RUN pnpm build
 
-CMD [ "pnpm", "dev" ] 
+# RUN chmod +x ./scripts/db_migrate_run.sh
+
+ENTRYPOINT ["sh", "./scripts/db_migrate_run.sh"]
+
+CMD [ "pnpm", "dev" ]
