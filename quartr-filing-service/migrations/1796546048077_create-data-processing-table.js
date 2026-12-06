@@ -18,7 +18,6 @@ export const up = (pgm) => {
       CONSTRAINT fk_ticker
         FOREIGN KEY (ticker_id)
         REFERENCES tickers(id)
-        ON DELETE SET NULL
     );
   `);
 };
