@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { z } from "zod";
 import FilingRepository from "../repositories/FilingsRepository";
+import DataProcessingRepository from "../repositories/DataProcessingRepository";
 
 const tickerSchema = z.object({
   ticker: z
@@ -49,8 +50,6 @@ export const GetFilingByTicker = async (
     page,
   );
 
-  console.log({ filingData });
-
   if (filingData.length > 0) {
     return res.status(200).json({
       filingData,
@@ -58,9 +57,19 @@ export const GetFilingByTicker = async (
   }
 
   // 2. if not mark the company as processing in `data_processing_tbl`
-  console.log(
-    `No filing data found for ${ticker} atm! Triggering process flow!`,
-  );
+  // TODO:
+  // find ticker id first
+
+  // TODO:
+  // should respect logical/domain boundaries
+  // better alternative: have a service level function that handles this
+  const storeCompanyAsProcessing =
+    await DataProcessingRepository.insertProcessingCompanyDataRecord(
+      ticker, // <-- this needs ticker id
+      "PROCESSING",
+    );
+
+  console.log({ storeCompanyAsProcessing });
 
   // 3. publish message to rabbit
 
