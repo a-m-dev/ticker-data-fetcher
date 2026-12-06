@@ -74,6 +74,39 @@ services:
       rabbitmq:
         condition: service_healthy
 
+  ##########################
+  # quartr-filing-worker
+  ##########################
+  quartr-filing-worker:
+    container_name: quartr-filing-worker
+    restart: on-failure
+    build:
+      context: ./quartr-filing-worker
+      dockerfile: Dockerfile
+    volumes:
+      - /usr/app/node_modules
+      - ./quartr-filing-worker:/usr/app
+    environment:
+      - SERVER_PORT=${WORKER_PORT}
+      - PG_HOST=quartr-filing-database
+      - PG_PORT=${DB_PORT}
+      - PG_USER=${DB_USER}
+      - PG_PASS=${DB_PASS}
+      - PG_DB_NAME=${DB_NAME}
+      - SEC_GOV_URL=${SEC_GOV_URL}
+      - DATA_SEC_GOV_URL=${DATA_SEC_GOV_URL}
+      - RABBIT_HOST=${RABBIT_HOST}
+      - RABBIT_PORT=${RABBIT_PORT}
+      - RABBIT_USER=${RABBIT_USER}
+      - RABBIT_PASS=${RABBIT_PASS}
+      - RABBIT_INITIAL_REQ_QUEUE=${RABBIT_INITIAL_REQ_QUEUE}
+      - RABBIT_FOLLOWUP_REQS_QUEUE=${RABBIT_FOLLOWUP_REQS_QUEUE}
+    depends_on:
+      quartr-filing-database:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+
   #########
   # Proxy
   #########
