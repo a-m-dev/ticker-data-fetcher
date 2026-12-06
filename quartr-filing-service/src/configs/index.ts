@@ -13,3 +13,11 @@ export const PG_PORT = process.env.PG_PORT
 export const SEC_GOV_URL = process.env.SEC_GOV_URL || "https://sec.gov";
 export const DATA_SEC_GOV_URL =
   process.env.DATA_SEC_GOV_URL || "https://data.sec.gov";
+
+// Rabbit
+const { RABBIT_HOST, RABBIT_PORT, RABBIT_USER, RABBIT_PASS } = process.env;
+
+// 'amqp://guest:guest@localhost:5672'
+export const RABBITMQ_CONNECTION_STRING = `amqp://${RABBIT_USER}:${RABBIT_PASS}@${RABBIT_HOST}:${RABBIT_PORT}`;
+export const RABBITMQ_INITIAL_REQ_QUEUE =
+  process.env.RABBIT_INITIAL_REQ_QUEUE ?? "";

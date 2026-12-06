@@ -1,3 +1,6 @@
+import RabbitMQClient from "../clients/RabbitMQClient";
+import { RABBITMQ_INITIAL_REQ_QUEUE } from "../configs";
+import { RABBIT_MSG_TYPES } from "../constants";
 import DataProcessingRepository from "../repositories/DataProcessingRepository";
 import { DataProcessingStatuses } from "../types";
 import TickersService from "./TickersService";
@@ -11,7 +14,7 @@ const DataProcessingService = () => {
     const companyDataFetchingStatus =
       await DataProcessingRepository.getCompanyDataFetchingRecord(tickerId);
 
-    if (companyDataFetchingStatus.processing_status === "PROCESSING") {
+    if (companyDataFetchingStatus?.processing_status === "PROCESSING") {
       return false;
     }
 
@@ -35,8 +38,18 @@ const DataProcessingService = () => {
     );
 
     if (shouldPublishMessage) {
-      // TODO:
-      // 3. publish message to rabbit -> worker will pick this message up!
+      // 3. publish message to rabbit -> let worker will pick this message up!
+      await RabbitMQClient.assertQueue(RABBITMQ_INITIAL_REQ_QUEUE);
+
+      await RabbitMQClient.sendMessage(
+        RABBITMQ_INITIAL_REQ_QUEUE,
+        JSON.stringify({
+          type: RABBIT_MSG_TYPES.REQUEST_INITIAL_DATA_FETCH_FOR_TICKER,
+          payload: {
+            tickerData,
+          },
+        }),
+      );
     }
 
     // otherwise do nothing, data is already in queue to be processed!

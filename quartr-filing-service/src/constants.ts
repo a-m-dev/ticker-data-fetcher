@@ -3,3 +3,7 @@ export const TABLE_NAMES = {
   DATA_PROCESSING: "data_processing",
   FILINGS: "filings",
 };
+
+export const RABBIT_MSG_TYPES = {
+  REQUEST_INITIAL_DATA_FETCH_FOR_TICKER: "RequestInitialDataFetchingForATicker",
+};
