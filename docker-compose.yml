@@ -1,0 +1,62 @@
+name: "quartr-ticker-filings"
+
+services:
+  ##########################
+  # quartr-filing-database
+  ##########################
+  quartr-filing-database:
+    image: postgres:19-alpine
+    container_name: quartr-filing-database
+    restart: always
+    environment:
+      - PGPORT=${DB_PORT}
+      - POSTGRES_USER=${DB_USER}
+      - POSTGRES_PASSWORD=${DB_PASS}
+      - POSTGRES_DB=${DB_NAME}
+    ports:
+      - ${DB_PORT}:${DB_PORT}
+    volumes:
+      - ./__DATA__/quartr_filing_database:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d $DB_NAME -U $DB_USER"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  ##########################
+  # quartr-filing-service
+  ##########################
+  quartr-filing-service:
+    container_name: quartr-filing-service
+    restart: on-failure
+    build:
+      context: ./quartr-filing-service
+      dockerfile: Dockerfile
+    volumes:
+      - /usr/app/node_modules
+      - ./quartr-filing-service:/usr/app
+    environment:
+      - SERVER_PORT=${SERVER_PORT}
+      - PG_HOST=quartr-filing-database
+      - PG_PORT=${DB_PORT}
+      - PG_USER=${DB_USER}
+      - PG_PASS=${DB_PASS}
+      - PG_DB_NAME=${DB_NAME}
+    depends_on:
+      quartr-filing-database:
+        condition: service_healthy
+
+  #########
+  # Proxy
+  #########
+  proxy:
+    container_name: proxy
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    restart: always
+    ports:
+      - ${PROXY_PORT}:80
+    # depends_on:
+    #   - quartr-filing-service
+    #   - client
