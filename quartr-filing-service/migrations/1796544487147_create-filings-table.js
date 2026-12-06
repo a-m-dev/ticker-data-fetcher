@@ -10,7 +10,7 @@ export const shorthands = undefined;
  */
 export const up = (pgm) => {
   pgm.sql(`
-    CREATE TABLE filings_tbl (
+    CREATE TABLE filings (
       id SERIAL PRIMARY KEY,
       ticker_id INTEGER NOT NULL,
       accession_number VARCHAR(25) UNIQUE,
@@ -32,7 +32,7 @@ export const up = (pgm) => {
 
       CONSTRAINT fk_ticker
         FOREIGN KEY (ticker_id)
-        REFERENCES tickers_tbl(id)
+        REFERENCES tickers(id)
         ON DELETE SET NULL
     );
     `);
@@ -45,6 +45,6 @@ export const up = (pgm) => {
  */
 export const down = (pgm) => {
   pgm.sql(`
-    DROP TABLE filings_tbl 
+    DROP TABLE filings;
   `);
 };

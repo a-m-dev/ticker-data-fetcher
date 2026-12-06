@@ -74,5 +74,5 @@
 #### data_processing_tbl
 
 - id
-- company_id
+- ticker_id
 - processing_status (processing, done, syncing)

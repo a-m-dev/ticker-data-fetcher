@@ -10,10 +10,10 @@ export const shorthands = undefined;
  */
 export const up = (pgm) => {
   pgm.sql(`
-    CREATE TABLE tickers_tbl (
+    CREATE TABLE tickers (
       id SERIAL PRIMARY KEY,
       cik INTEGER DEFAULT 0,
-      ticker VARCHAR(8) NOT NULL,
+      ticker VARCHAR(8) UNIQUE,
       title VARCHAR(75) NOT NULL
     );
   `);
@@ -26,6 +26,6 @@ export const up = (pgm) => {
  */
 export const down = (pgm) => {
   pgm.sql(`
-    DROP TABLE ticker_tbl  
+    DROP TABLE tickers;  
   `);
 };

@@ -10,14 +10,14 @@ export const shorthands = undefined;
  */
 export const up = (pgm) => {
   pgm.sql(`
-    CREATE TABLE data_processing_tbl (
+    CREATE TABLE data_processing (
       id SERIAL PRIMARY KEY,
       ticker_id INTEGER NOT NULL,
       processing_status VARCHAR(15) DEFAULT 'PROCESSING', -- processing, done, syncing
 
       CONSTRAINT fk_ticker
         FOREIGN KEY (ticker_id)
-        REFERENCES tickers_tbl(id)
+        REFERENCES tickers(id)
         ON DELETE SET NULL
     );
   `);
@@ -30,6 +30,6 @@ export const up = (pgm) => {
  */
 export const down = (pgm) => {
   pgm.sql(`
-    DROP TABLE data_processing_tbl 
+    DROP TABLE data_processing;
   `);
 };
