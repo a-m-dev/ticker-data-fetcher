@@ -1,5 +1,3 @@
-import z from "zod";
-
 export type TickerMessagePayload = {
   id: number;
   cik: number;
@@ -24,4 +22,12 @@ export type CompanyFiling = {
   isXBRLNumeric: boolean[];
   primaryDocument: string[];
   primaryDocDescription: string[];
+};
+
+export type DataProcessingStatuses = "PROCESSING" | "DONE" | "SYNCING";
+
+export type DataFetchingRecord = {
+  id: number;
+  ticker_id: number;
+  processing_status: DataProcessingStatuses;
 };

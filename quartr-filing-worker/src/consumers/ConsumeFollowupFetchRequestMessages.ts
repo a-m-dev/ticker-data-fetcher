@@ -24,7 +24,7 @@ const RabbitMessageSchema = z.object({
     filingAddress: FollowupDataFetchingPayloadSchema,
     tickerData: TickerDataSchema,
     currentBatchIndex: z.number(),
-    totalInBatch: z.number(),
+    totalInSequence: z.number(),
   }),
 });
 
@@ -58,6 +58,8 @@ export const ConsumeFollowupFetchRequestMessages = async () => {
           await CompanyFilingsService.processFollowUpFilingBatchesForCompany(
             payload.filingAddress,
             payload.tickerData,
+            payload.currentBatchIndex,
+            payload.totalInSequence,
           );
         }
       } catch (error) {

@@ -10,6 +10,7 @@ import {
 import FilingRepository from "../repositories/CompanyFilingsRepository";
 import { TickerMessagePayload } from "../types";
 import { getFull10DigitCIK } from "../utils/getFull10DigitCIK";
+import DataProcessingService from "./DataProcessingService";
 
 const CompanyFilingsService = () => {
   const processCompanyFilingsByGivenTickerData = async (
@@ -38,7 +39,7 @@ const CompanyFilingsService = () => {
             filingAddress,
             tickerData,
             currentBatchIndex: i + 1,
-            totalInBatch: arr.length,
+            totalInSequence: arr.length,
           };
 
           RabbitMQClient.sendMessage(
@@ -60,6 +61,8 @@ const CompanyFilingsService = () => {
   const processFollowUpFilingBatchesForCompany = async (
     filingAddress: z.infer<typeof FollowupDataFetchingPayloadSchema>,
     tickerData: z.infer<typeof TickerDataSchema>,
+    currentBatchIndex: number,
+    totalInSequence: number,
   ) => {
     // 1. fetch follow up batch
     const result = await DataSecGovClient.fetchFollowupCompanySubmissionsBatch(
@@ -70,6 +73,14 @@ const CompanyFilingsService = () => {
     await FilingRepository.insertBatchOfFilings(tickerData.id, result);
 
     // 3. if last batch, mark processing as done in data processing table
+    if (currentBatchIndex === totalInSequence) {
+      // should mark data processing as done!
+      console.log(`Marking data processing as done for ${tickerData.ticker}`);
+      await DataProcessingService.updateCompanyDataFetchingStatusRecord(
+        tickerData.id,
+        "DONE",
+      );
+    }
 
     // 4. done ✅
   };
