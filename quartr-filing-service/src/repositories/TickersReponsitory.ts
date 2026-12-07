@@ -26,7 +26,7 @@ const TickersRepositoryImpl = () => {
       const rows = Object.values(tickersList);
 
       const query = `
-        INSERT INTO tickers (cik, ticker, title)
+        INSERT INTO ${TABLE_NAMES.TICKERS} (cik, ticker, title)
         SELECT * FROM unnest($1::int[], $2::text[], $3::text[])
         ON CONFLICT (ticker) DO NOTHING
         RETURNING id;

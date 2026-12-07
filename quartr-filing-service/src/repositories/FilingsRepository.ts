@@ -10,7 +10,7 @@ const FilingRepositoryImpl = () => {
   ): Promise<FilingsData[]> => {
     try {
       const query = `
-        SELECT *
+        SELECT f.*
         FROM ${TABLE_NAMES.FILINGS} f
         JOIN ${TABLE_NAMES.TICKERS} t ON t.id = f.ticker_id 
         WHERE t.ticker = $1
