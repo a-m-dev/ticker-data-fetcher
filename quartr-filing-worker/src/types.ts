@@ -1,3 +1,5 @@
+import z from "zod";
+
 export type TickerMessagePayload = {
   id: number;
   cik: number;

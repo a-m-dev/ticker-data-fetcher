@@ -60,7 +60,7 @@ const RabbitMQInstance = (): RabbitMQInstance => {
       if (!message) return;
 
       cb(message.content.toString());
-      // channel.ack(message);
+      channel.ack(message);
     });
   };
 

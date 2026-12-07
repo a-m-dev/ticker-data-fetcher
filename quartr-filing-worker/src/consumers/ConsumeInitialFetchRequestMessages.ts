@@ -4,18 +4,18 @@ import { RABBITMQ_INITIAL_REQ_QUEUE } from "../configs";
 import { RABBIT_MSG_TYPES } from "../constants";
 import CompanyFilingsService from "../services/CompanyFilingsService";
 
-const rabbitMessageSchema = z.object({
-  type: z.string(),
-  payload: z.object({
-    tickerData: z.any(),
-  }),
-});
-
-const tickerPayloadSchema = z.object({
+const TickerPayloadSchema = z.object({
   id: z.number(),
   cik: z.number(),
   ticker: z.string(),
   title: z.string(),
+});
+
+const RabbitMessageSchema = z.object({
+  type: z.string(),
+  payload: z.object({
+    tickerData: TickerPayloadSchema,
+  }),
 });
 
 export const ConsumeInitialFetchRequestMessages = async () => {
@@ -25,15 +25,13 @@ export const ConsumeInitialFetchRequestMessages = async () => {
     RABBITMQ_INITIAL_REQ_QUEUE,
     async (message) => {
       try {
-        console.log({ message });
-
-        const parsedMessage = rabbitMessageSchema.safeParse(
+        const parsedMessage = RabbitMessageSchema.safeParse(
           JSON.parse(message),
         );
 
         if (!parsedMessage.success) {
           console.error(
-            "[WORKER]: message is corrupted, dropping the message!",
+            "[WORKER::InitialFetchReqQueue]: message is corrupted, dropping the message!",
           );
           return;
         }
@@ -41,17 +39,7 @@ export const ConsumeInitialFetchRequestMessages = async () => {
         const { type, payload } = parsedMessage.data;
 
         if (type === RABBIT_MSG_TYPES.REQUEST_INITIAL_DATA_FETCH_FOR_TICKER) {
-          const parsedPayload = tickerPayloadSchema.safeParse(
-            payload.tickerData,
-          );
-          if (!parsedPayload.success) {
-            console.error(
-              "[WORKER]: ticker data is corrupted, dropping the message!",
-            );
-            return;
-          }
-
-          const tickerData = parsedPayload.data;
+          const tickerData = payload.tickerData;
 
           await CompanyFilingsService.processCompanyFilingsByGivenTickerData(
             tickerData,
@@ -59,7 +47,7 @@ export const ConsumeInitialFetchRequestMessages = async () => {
         }
       } catch (error) {
         console.error(
-          `[Worker]: Error consuming message from inital fetch request queue!`,
+          `[Worker::InitialFetchReqQueue]: Error consuming message from inital fetch request queue!`,
         );
         throw error;
       }

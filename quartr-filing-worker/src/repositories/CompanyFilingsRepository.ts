@@ -1,12 +1,12 @@
 import z from "zod";
 import DatabaseClient from "../clients/DatabaseClient";
 import { TABLE_NAMES } from "../constants";
-import { CompanyFilingsResponseSchema } from "../clients/DataSecGovClient";
+import { FilingsSchema } from "../clients/DataSecGovClient";
 
 const FilingRepositoryImpl = () => {
   const insertBatchOfFilings = async (
     tickerId: number,
-    companyFilingsData: z.infer<typeof CompanyFilingsResponseSchema>,
+    companyFilingsData: z.infer<typeof FilingsSchema>,
   ) => {
     try {
       // TODO:
@@ -55,34 +55,32 @@ const FilingRepositoryImpl = () => {
         RETURNING id;
       `;
 
-      const recentData = companyFilingsData.filings.recent;
-
       const result = await DatabaseClient.query(query, [
-        Array(recentData.accessionNumber.length).fill(tickerId),
-        recentData.accessionNumber,
-        recentData.filingDate.map((v) => v || null),
-        recentData.reportDate.map((v) => v || null),
-        recentData.acceptanceDateTime.map((v) => v || null),
-        recentData.act,
-        recentData.form,
-        recentData.fileNumber,
-        recentData.filmNumber,
-        recentData.items,
-        recentData.core_type,
-        recentData.size,
-        recentData.isXBRL,
-        recentData.isInlineXBRL,
-        recentData.isXBRLNumeric,
-        recentData.primaryDocument,
-        recentData.primaryDocDescription,
+        Array(companyFilingsData.accessionNumber.length).fill(tickerId),
+        companyFilingsData.accessionNumber,
+        companyFilingsData.filingDate.map((v) => v || null),
+        companyFilingsData.reportDate.map((v) => v || null),
+        companyFilingsData.acceptanceDateTime.map((v) => v || null),
+        companyFilingsData.act,
+        companyFilingsData.form,
+        companyFilingsData.fileNumber,
+        companyFilingsData.filmNumber,
+        companyFilingsData.items,
+        companyFilingsData.core_type,
+        companyFilingsData.size,
+        companyFilingsData.isXBRL,
+        companyFilingsData.isInlineXBRL,
+        companyFilingsData.isXBRLNumeric,
+        companyFilingsData.primaryDocument,
+        companyFilingsData.primaryDocDescription,
       ]);
 
       console.log(
-        `[Tickers Repository]: Inserted batch of tickers into db, ${result.rowCount} items added!`,
+        `[Filings Repository]: Inserted batch of company filings into db, ${result.rowCount} items added!`,
       );
     } catch (error) {
       console.log(
-        "[Tickers Repository]: Failed to store batch of tickers list!",
+        "[Filings Repository]: Failed to store batch of company filigns list!",
       );
       throw error;
     }

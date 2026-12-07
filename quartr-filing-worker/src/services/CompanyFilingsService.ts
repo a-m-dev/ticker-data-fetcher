@@ -1,28 +1,33 @@
-import { fetchCompanySubmissions } from "../clients/DataSecGovClient";
+import z from "zod";
+import DataSecGovClient from "../clients/DataSecGovClient";
 import RabbitMQClient from "../clients/RabbitMQClient";
 import { RABBIT_FOLLOWUP_REQS_QUEUE } from "../configs";
 import { RABBIT_MSG_TYPES } from "../constants";
+import {
+  FollowupDataFetchingPayloadSchema,
+  TickerDataSchema,
+} from "../consumers/ConsumeFollowupFetchRequestMessages";
 import FilingRepository from "../repositories/CompanyFilingsRepository";
 import { TickerMessagePayload } from "../types";
+import { getFull10DigitCIK } from "../utils/getFull10DigitCIK";
 
 const CompanyFilingsService = () => {
   const processCompanyFilingsByGivenTickerData = async (
     tickerData: TickerMessagePayload,
   ) => {
-    console.log(JSON.stringify(tickerData, undefined, 2));
-
-    // 1. get CIN 10 digit num
-    const full10DigitCIK = String(tickerData.cik).padStart(10, "0");
-
-    console.log({ full10DigitCIK });
+    // 1. get CIK 10 digit num
+    const full10DigitCIK = getFull10DigitCIK(tickerData.cik);
 
     // 2. fetch company data
-    const result = await fetchCompanySubmissions(full10DigitCIK);
-
-    console.log(result.filings.recent);
+    const result = await DataSecGovClient.fetchCompanySubmissions(
+      `CIK${full10DigitCIK}.json`,
+    );
 
     // 3. store recent ~1000 records in database
-    await FilingRepository.insertBatchOfFilings(tickerData.id, result);
+    await FilingRepository.insertBatchOfFilings(
+      tickerData.id,
+      result.filings.recent,
+    );
 
     // 4. if company has more data, publish n amount of messages to secondary queue
     await RabbitMQClient.assertQueue(RABBIT_FOLLOWUP_REQS_QUEUE);
@@ -31,11 +36,10 @@ const CompanyFilingsService = () => {
         result.filings.files.map((filingAddress, i, arr) => {
           const payload = {
             filingAddress,
+            tickerData,
             currentBatchIndex: i + 1,
             totalInBatch: arr.length,
           };
-
-          console.log({ payload });
 
           RabbitMQClient.sendMessage(
             RABBIT_FOLLOWUP_REQS_QUEUE,
@@ -48,13 +52,31 @@ const CompanyFilingsService = () => {
       );
     }
 
-    // 5. the seconady queue might pick it up once there is nothing to process in primary queue!
+    // 5. the RABBIT_FOLLOWUP_REQS_QUEUE queue might pick it up once there is nothing to process in primary queue!
 
     return;
   };
 
+  const processFollowUpFilingBatchesForCompany = async (
+    filingAddress: z.infer<typeof FollowupDataFetchingPayloadSchema>,
+    tickerData: z.infer<typeof TickerDataSchema>,
+  ) => {
+    // 1. fetch follow up batch
+    const result = await DataSecGovClient.fetchFollowupCompanySubmissionsBatch(
+      filingAddress.name,
+    );
+
+    // 2. store it in filings table
+    await FilingRepository.insertBatchOfFilings(tickerData.id, result);
+
+    // 3. if last batch, mark processing as done in data processing table
+
+    // 4. done ✅
+  };
+
   return {
     processCompanyFilingsByGivenTickerData,
+    processFollowUpFilingBatchesForCompany,
   };
 };
 

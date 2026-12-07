@@ -21,7 +21,7 @@ export const up = (pgm) => {
       form VARCHAR(25),
       file_number VARCHAR(25),
       film_number VARCHAR(25),
-      items VARCHAR(25),
+      items VARCHAR(50),
       core_type VARCHAR(25),
       size BIGINT NOT NULL CHECK (size >= 0),
       is_xbrl BOOLEAN DEFAULT NULL,

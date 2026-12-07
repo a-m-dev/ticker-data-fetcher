@@ -1,6 +1,5 @@
 import z from "zod";
 import { DATA_SEC_GOV_URL } from "../configs";
-import { CompanyFiling } from "../types";
 
 const BASE_URL = DATA_SEC_GOV_URL;
 
@@ -9,7 +8,7 @@ const BooleanFromNumber = z
   .nullable()
   .transform((v) => (v === null ? null : v === 1));
 
-const RecentFilingsSchema = z.object({
+export const FilingsSchema = z.object({
   accessionNumber: z.array(z.string()),
   filingDate: z.array(z.string()),
   reportDate: z.array(z.string()),
@@ -38,38 +37,76 @@ const FilingFileSchema = z.object({
 export const CompanyFilingsResponseSchema = z
   .object({
     filings: z.object({
-      recent: RecentFilingsSchema,
+      recent: FilingsSchema,
       files: z.array(FilingFileSchema),
     }),
   })
   .loose();
 
-export const fetchCompanySubmissions = async (
-  cik: string,
-): Promise<z.infer<typeof CompanyFilingsResponseSchema>> => {
-  const url = `${BASE_URL}/submissions/CIK${cik}.json`;
+const DataSecGovClientImpl = () => {
+  const fetchCompanySubmissions = async (
+    cik: string,
+  ): Promise<z.infer<typeof CompanyFilingsResponseSchema>> => {
+    const url = `${BASE_URL}/submissions/${cik}`;
 
-  try {
-    const res = await fetch(url);
+    try {
+      const res = await fetch(url);
 
-    if (!res.ok) {
-      const errorMsg = await res.text();
-      throw new Error("Failed to fetch" + errorMsg);
+      if (!res.ok) {
+        const errorMsg = await res.text();
+        throw new Error("Failed to fetch" + errorMsg);
+      }
+
+      const data = await res.json();
+
+      const parsedResult = CompanyFilingsResponseSchema.safeParse(data);
+      if (!parsedResult.success) {
+        console.error(z.prettifyError(parsedResult.error));
+        throw new Error("parsing filings response schema failed");
+      }
+
+      return parsedResult.data;
+    } catch (error) {
+      console.log({ error });
+      throw new Error(`Failed to fetch data from ${url}`);
     }
+  };
 
-    const data = await res.json();
+  const fetchFollowupCompanySubmissionsBatch = async (
+    filingName: string,
+  ): Promise<z.infer<typeof FilingsSchema>> => {
+    const url = `${BASE_URL}/submissions/${filingName}`;
 
-    console.log({ data });
+    console.log({ url });
 
-    const parsedResult = CompanyFilingsResponseSchema.safeParse(data);
-    if (!parsedResult.success) {
-      console.error(z.prettifyError(parsedResult.error));
-      throw new Error("parsing filings response schema failed");
+    try {
+      const res = await fetch(url);
+      if (!res.ok) {
+        const errorMsg = await res.text();
+        throw new Error("Failed to fetch" + errorMsg);
+      }
+
+      const data = await res.json();
+
+      const parsedResult = FilingsSchema.safeParse(data);
+      if (!parsedResult.success) {
+        console.error(z.prettifyError(parsedResult.error));
+        throw new Error("parsing filings response schema failed");
+      }
+
+      return parsedResult.data;
+    } catch (error) {
+      console.log({ error });
+      throw new Error(`Failed to fetch data from ${url}`);
     }
+  };
 
-    return parsedResult.data;
-  } catch (error) {
-    console.log({ error });
-    throw new Error(`Failed to fetch data from ${url}`);
-  }
+  return {
+    fetchCompanySubmissions,
+    fetchFollowupCompanySubmissionsBatch,
+  };
 };
+
+const DataSecGovClient = DataSecGovClientImpl();
+
+export default DataSecGovClient;
