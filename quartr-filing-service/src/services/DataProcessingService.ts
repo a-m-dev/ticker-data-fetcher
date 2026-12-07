@@ -14,7 +14,11 @@ const DataProcessingService = () => {
     const companyDataFetchingStatus =
       await DataProcessingRepository.getCompanyDataFetchingRecord(tickerId);
 
-    if (companyDataFetchingStatus?.processing_status === "PROCESSING") {
+    if (
+      ["PROCESSING", "DONE"].includes(
+        companyDataFetchingStatus?.processing_status,
+      )
+    ) {
       return false;
     }
 

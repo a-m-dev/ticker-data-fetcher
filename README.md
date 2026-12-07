@@ -81,3 +81,5 @@
 
 - better error handling
 - pages over cap of each ticker falls back to default response in that endpoint
+- using DTOs
+- the very first request to a ticker can be handled gracefully in the backend

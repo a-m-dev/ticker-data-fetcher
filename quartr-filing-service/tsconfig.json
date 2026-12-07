@@ -1,7 +1,7 @@
 {
   "compilerOptions": {
     "module": "commonjs",
-    "lib": ["DOM", "es6", "ESNext.AsyncIterable"],
+    "lib": ["DOM", "ES2021", "ESNext.AsyncIterable"],
     "sourceMap": true,
     "outDir": "./dist",
     "rootDir": "./src",
