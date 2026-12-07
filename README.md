@@ -83,3 +83,5 @@
 - pages over cap of each ticker falls back to default response in that endpoint
 - using DTOs
 - the very first request to a ticker can be handled gracefully in the backend
+- This ^ is an obvious issue once we get summary of companies, so definitly should be addressed and once a company has no data in our system, the backend should automatically trigger data fetching flow for it!
+- if a company has it's latest 10-k form 14 months ago, we will not catch it with current query set up in summary. that needs to be addressed

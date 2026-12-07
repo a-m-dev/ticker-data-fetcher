@@ -38,7 +38,33 @@ const FilingRepositoryImpl = () => {
     }
   };
 
-  return { getFilingsBasedOnTicker };
+  const getSummaryForSetOfTickers = async (tickers: string[]) => {
+    try {
+      const query = `
+        SELECT
+          t.ticker,
+          f.form,
+          COUNT(*) AS filing_count,
+          MAX(CASE WHEN f.form = '10-K' THEN f.filing_date END) AS latest_10k_date
+        FROM tickers t
+        LEFT JOIN filings f ON f.ticker_id = t.id
+        WHERE t.ticker = ANY($1::text[])
+          AND (f.filing_date >= CURRENT_DATE - INTERVAL '12 months' OR f.id IS NULL)
+        GROUP BY t.ticker, f.form
+        ORDER BY t.ticker, f.form;
+      `;
+
+      const result = await DatabaseClient.query(query, [tickers]);
+
+      return result.rows;
+    } catch (error) {
+      console.log(error);
+      console.error(`[Filings Repository]: Error fetching summary`);
+      throw error;
+    }
+  };
+
+  return { getFilingsBasedOnTicker, getSummaryForSetOfTickers };
 };
 
 const FilingRepository = FilingRepositoryImpl();
