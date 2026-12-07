@@ -76,3 +76,8 @@
 - id
 - ticker_id
 - processing_status (processing, done, syncing)
+
+# TODOS:
+
+- better error handling
+- pages over cap of each ticker falls back to default response in that endpoint

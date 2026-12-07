@@ -1,8 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 import { z } from "zod";
-import DataProcessingRepository from "../repositories/DataProcessingRepository";
 import CompanyFilingsService from "../services/CompanyFilingsService";
-import TickersService from "../services/TickersService";
 import DataProcessingService from "../services/DataProcessingService";
 
 const tickerSchema = z.object({
@@ -61,10 +59,9 @@ export const GetFilingByTicker = async (
   }
 
   // 2. if not, trigger data processing flow for company!
-  DataProcessingService.processCompanyFilingsData(ticker);
+  await DataProcessingService.processCompanyFilingsData(ticker);
 
   return res.status(400).json({
-    status: "PROCESSING",
-    message: `Just Triggered the flow of processing company filings for ticker ${ticker}!, you can request data in a few secs again!`,
+    message: `fetching filings flow just triggered for ${ticker}, you can request data in a few secs again! (if FE sees this, it might show loading and trigger polling flow)`,
   });
 };

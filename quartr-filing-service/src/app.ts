@@ -2,6 +2,7 @@ import express, { Application } from "express";
 import cors from "cors";
 import { HealthRouter } from "./routes/HealthRouter";
 import { CompanyRouter } from "./routes/CompanyRouter";
+import ErrorMiddleware from "./middlewares/ErrorMiddleware";
 
 const App = async (app: Application) => {
   app.use(cors());
@@ -11,6 +12,8 @@ const App = async (app: Application) => {
   app.use("/health", HealthRouter);
 
   app.use("/companies", CompanyRouter);
+
+  app.use(ErrorMiddleware);
 
   return app;
 };

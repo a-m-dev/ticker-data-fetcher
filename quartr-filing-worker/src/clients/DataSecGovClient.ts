@@ -18,7 +18,7 @@ export const FilingsSchema = z.object({
   fileNumber: z.array(z.string()),
   filmNumber: z.array(z.string()),
   items: z.array(z.string()),
-  core_type: z.array(z.string()),
+  core_type: z.array(z.string().nullable()),
   size: z.array(z.number()),
   isXBRL: z.array(BooleanFromNumber),
   isInlineXBRL: z.array(BooleanFromNumber),
