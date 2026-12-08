@@ -1,0 +1,99 @@
+{
+  "info": {
+    "_postman_id": "b645ac3c-2cd5-4b21-856c-2bb49cfd5222",
+    "name": "Quartr",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "5723270"
+  },
+  "item": [
+    {
+      "name": "health",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}:{{port}}/api/v1/health",
+          "host": [
+            "{{base_url}}"
+          ],
+          "port": "{{port}}",
+          "path": [
+            "api",
+            "v1",
+            "health"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "filings",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}:{{port}}/api/v1/companies/:ticker/filings?limit=10&page=1&form_type=4",
+          "host": [
+            "{{base_url}}"
+          ],
+          "port": "{{port}}",
+          "path": [
+            "api",
+            "v1",
+            "companies",
+            ":ticker",
+            "filings"
+          ],
+          "query": [
+            {
+              "key": "limit",
+              "value": "10"
+            },
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "form_type",
+              "value": "4"
+            }
+          ],
+          "variable": [
+            {
+              "key": "ticker",
+              "value": "GOOG"
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "filings Summary",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "{{base_url}}:{{port}}/api/v1/filings/summary?tickers=AAPL,GOOG",
+          "host": [
+            "{{base_url}}"
+          ],
+          "port": "{{port}}",
+          "path": [
+            "api",
+            "v1",
+            "filings",
+            "summary"
+          ],
+          "query": [
+            {
+              "key": "tickers",
+              "value": "AAPL,GOOG"
+            }
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}

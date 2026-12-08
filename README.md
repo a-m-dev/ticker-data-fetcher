@@ -1,87 +1,82 @@
-### What should happen?
+# Company filings System
 
-1. Seed database with https://www.sec.gov/files/company_tickers.json company tickers on bootup, check if database already includes it!
+Let's start with what i thought from high level view, then I'll add as we go through the project, I'll try to be short as possible:
 
-2. GET /companies/:ticker/filings paginated list that can be filtered by form type, each filing links to the original document
+Here is a link for [High level design](https://excalidraw.com/#json=0vAvRote_0y9BAW3sDCJO,a4Pl7Z9ddDbFfXXNw_8BKQ)
 
-3. GET /filings/summary, given a set of companies -> return each companies:
-   - 3.1. number of filing per form type over 12 months
-   - 3.2. the date of it's lates 10-k
+And here is a flow of what happens once you search for a ticker:
+![High level design diagram](./docs/1_Filing_System_HLD.png)
 
-### What happens unders the hood?
+# 1. How to run it?
 
-1. Once system boots up, it fetches tickers list with CIK's and stores it in datbase
-   - 1.1. if system already has tickers synced, ignore this step
-   - 1.2. if tickers length are different, store the diff
+You need docker to be installed in your computer, then navigate to the root and run:
 
-2. Once a user types a ticker
-   - 2.1. generate 10 digit CIK by querying ticker table
-   - 2.2. check if we already have it in database
-     - 2.2.1. if we have it -> return the first 10 records
-   - 2.3. if we dont have it:
-     - 2.3.1. Mark the company data as processing in data_processing table
-     - 2.3.2. Show user processing company data, a loading state and poll the endpoint in frontend until the worker done it's job
-   - 2.4. Meanwhile, let worker instance pick up the message
-     - 2.4.1. worker queries sec.gov client and fetch data for the ticker based on CIK
-     - 2.4.2. start processing batches of data in background for the company
-     - 2.3.4. if there are more filings datasets for the company, offload it to the **back of the queue** by publishing a rabbit mq message per filing batch inside filings array from response (include ticker name as well). WHY? because there might be other tickers awaiting for their first batch of data to be processed. Dont mark data_processing for ticker as done yet! (track number of batches in message body, like curent: 2, total: 4)
+```bash
+docker-compose up -d
+```
 
-       TODO:
-       MAY BE IT's better idea to have two queues, one for initial data fetches that comes from filing service
-       and one for secondary data fetches for companies second, third set of datasets
-       That way we walways are quite sure that we have the frist 1000 rows for each company as fast as possible, then processing other pages in the background using secondary queue!
+The `-d` flag starts the container in background.
 
-     - 2.3.5. if there are no more filing datasets -> mark the processing done
+## What services includes in this project?
 
-   - 2.5. Once the worker is done processing the (first) batch of data + storing them in database -> the frontend polls the endpoint in intervals. So it might already return result as data gets fed in database for the ticker.
+1. A proxy layer
+2. Filing Service
+3. Filing worker
+4. Filing database
+5. RabbitMQ
 
-### What is the catch with this design?
+Here is what it looks like once everything is running:
+![Docker compose up result](./docs/2_compose_up_result.png)
 
-1. if the amount if compnay requests that hasn't been indexed gets more, the load on main thread could get bigger since each first request might wait to fetch the data from source at once. We can look into ofloading it to another worker
+Every thing is availalbe through http://localhost:3000. For convinence you can find postman collection and environment files in `./postman` in this project.
 
-2. How to sync daily filing updates for the company? should we run a cron job that checks all the companies stored in our database and then makes a request to the sec.gov and finds the diff and stores the diff in database?
+The environment has two variables:
 
-### DB Tables
+1. `{{base_url}}` -> http://localhost
+2. `{{port}}` -> 3000
 
-#### tickers_tbl
+# 2. What this system does?
 
-- id
-- cik
-- ticker
-- title
+1. Once system boots up, it seeds the database ticker table with result of [tickers data](https://www.sec.gov/files/company_tickers.json)
 
-#### filings_tbl
+2. Provides `GET /companies/:ticker/filings` endpoint which is paginated and can filter result based on form type. Each entry also includes a full url to the filing.
 
-- id
-- ticker_id
-- accession_number
-- filing_date
-- report_date
-- acceptance_date_time
-- act
-- form
-- file_number
-- film_number
-- items
-- core_type
-- size
-- is_xbrl
-- is_inline_xbrl
-- is_xbrl_numeric
-- primary_document
-- primary_doc_description
+3. Provides `GET /filings/summary`, accepts a set of company tickers and returns a summary of:
+   - Number of filing per form type over 12 months
+   - The date of it's lates 10-k
 
-#### data_processing_tbl
+# 3. Did i use Ai?
 
-- id
-- ticker_id
-- processing_status (processing, done, syncing)
+I used 2 session of asking claude questions to build this:
 
-# TODOS:
+1. I was a bit confused about SEC api's so i used it to [ask question](https://claude.ai/share/111bdc3b-957a-4637-a8e8-71d46f1b1936) about how to wire things up using provided apis
+2. The second [session](https://claude.ai/share/76fb7034-16d8-429d-a84b-7fbd9fd1d516) was just for debugging purpose
 
-- better error handling
-- pages over cap of each ticker falls back to default response in that endpoint
-- using DTOs
-- the very first request to a ticker can be handled gracefully in the backend
-- This ^ is an obvious issue once we get summary of companies, so definitly should be addressed and once a company has no data in our system, the backend should automatically trigger data fetching flow for it!
-- if a company has it's latest 10-k form 14 months ago, we will not catch it with current query set up in summary. that needs to be addressed
+I did not vibe coded this project. My intension was to first think and implement what i had in my mind and once we discuss the project, we can talk about where i could have gotton more help from ai.
+
+# What is the catch with this design?
+
+### 1. Prioritizing the `RABBIT_INITIAL_REQ_QUEUE` messages
+
+I use two queues to process the filing data messages (`RABBIT_INITIAL_REQ_QUEUE` and `RABBIT_FOLLOWUP_REQS_QUEUE`), the second queue should have lower priority that first one just to prioritizing processing initial fetch requests for more companies to have at least first batch of data for most of the tickers that is being searched for users
+
+### 2. No indexes in place yet
+
+It would be better to have some index on tickerId for example in filings table since we query filings based on ticker. Currently there are no index in place for any table and my intension was to get it working first
+
+### 3. What can go wrong in system once the load is heavy (**TODO**)
+
+If the amount if filings requests on companies that we havn't processed it's filings data gets more at once, the load on worker could increase, so it would be better if we could measure some metrics (cpu/network/memory usages of worker and service) using load/stress tests and see if it's good idea to add more workers or change the logic to support more load
+
+### 4. Syncing data basedon schedule (**TODO**)
+
+It would be better if I could implemented a workflow for checking the diff of filings data per ticker and could sync the company filings data
+
+# Next steps:
+
+- **[BUG]:** Once a user searches for a ticker for the very first time, as the database is empty of filings data, we return the default processing response, my intension was to implemnet front end as well and do polling in frontend until data becomes ready. But now i think it's could be a bad idea under heavy load. The better idea can be potentially to handle it in backend gracefully such that user gets requested data immediately
+- **[BUG]:** This ^ is an obvious issue once we get summary of companies, because we get null for a company that we dont have it's filings data yet. So definitly should be addressed and once a company has no data in our system, the backend should automatically trigger data fetching flow for it!
+- **[BUG]:** if a company has it's latest 10-k form 14 months ago, we will not catch it with current query set up in summary. that needs to be addressed
+- **[IMPROVMENT]:** better error handling
+- **[IMPROVMENT]:** if you ask for page 1000+ for a ticker, response falls back to the "processing data", which should be fixed as next step
+- **[IMPROVMENT]:** return strcutured shape for responses using DTO
